@@ -1,1 +1,58 @@
-# proyecto_final_VCI
+# Segmentacion clasica de manzanas
+
+Proyecto de vision por computador para comparar metodos clasicos de
+segmentacion con las mascaras de referencia de `dataset_manzanas`.
+
+## Metodos incluidos
+
+- `otsu`: umbralizacion global automatica.
+- `adaptive`: umbralizacion adaptativa local.
+- `kmeans`: agrupamiento de pixeles por color con K-means.
+- `watershed`: segmentacion Watershed con marcadores obtenidos de una
+  umbralizacion inicial.
+
+Son metodos clasicos que calculan una segmentacion por imagen; no entrenan
+pesos como una red neuronal. El ejecutor mide sus resultados contra las
+mascaras disponibles usando IoU, Dice y exactitud por pixel.
+
+## Estructura
+
+```text
+main.py
+requirements.txt
+src/
+  data.py       # Emparejamiento y lectura de imagenes/mascaras
+  metrics.py    # Metricas de segmentacion
+  models.py     # Metodos clasicos
+  train.py      # Ejecucion y evaluacion de los experimentos
+tests/
+  test_models.py
+```
+
+El dataset debe tener una imagen y una mascara PNG del mismo nombre:
+
+```text
+dataset_manzanas/
+  imagenes/
+  mascaras/
+```
+
+## Uso
+
+Instala las dependencias y ejecuta todos los metodos:
+
+```bash
+python -m pip install -r requirements.txt
+python main.py
+```
+
+Para ejecutar un metodo o limitar una prueba:
+
+```bash
+python main.py --method otsu
+python main.py --method kmeans --limit 3
+python main.py --dataset ruta/al/dataset --output ruta/a/resultados
+```
+
+Se escriben `metrics.csv` y `summary.csv`, ademas de las mascaras predichas
+en `resultados/predictions/<metodo>/`.
