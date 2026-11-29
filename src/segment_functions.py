@@ -10,17 +10,26 @@ def segment_otsu(img_gray: np.ndarray) -> np.ndarray:
 
 
 #WATERSHED
-def segment_watershed(img_gray: np.ndarray, dist_ratio: float = 0.4) -> np.ndarray:
-    """Segmentación binaria mediante el algoritmo Watershed"""
-    _, thresh = cv2.threshold(img_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+def segment_watershed(
+    img_gray: np.ndarray,
+    fg_percentile: float = 94.0,
+    dist_ratio: float = 0.4,
+) -> np.ndarray:
+    # 1. Umbral alto por percentil en lugar de Otsu para evitar capturar el follaje
+    thresh_val = np.percentile(img_gray, fg_percentile)
+    _, thresh = cv2.threshold(img_gray, thresh_val, 255, cv2.THRESH_BINARY)
+
     kernel = np.ones((3, 3), np.uint8)
-
-    # Limpieza de ruido y definición de fondo seguro
     opening = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, kernel, iterations=2)
-    sure_bg = cv2.dilate(opening, kernel, iterations=3)
 
-    # Semillas interiores mediante transformada de distancia
+    # Dilatación mínima para no expandir manchas hacia las hojas
+    sure_bg = cv2.dilate(opening, kernel, iterations=1)
+
+    # 2. Semillas interiores
     dist = cv2.distanceTransform(opening, cv2.DIST_L2, 5)
+    if dist.max() == 0:
+        return np.zeros_like(img_gray)
+
     _, sure_fg = cv2.threshold(dist, dist_ratio * dist.max(), 255, 0)
     sure_fg = sure_fg.astype(np.uint8)
 
@@ -32,7 +41,6 @@ def segment_watershed(img_gray: np.ndarray, dist_ratio: float = 0.4) -> np.ndarr
     img_3ch = cv2.cvtColor(img_gray, cv2.COLOR_GRAY2BGR)
     markers = cv2.watershed(img_3ch, markers)
 
-    # markers == 1 es fondo, markers == -1 son fronteras, > 1 son manzanas
     return np.where(markers > 1, 255, 0).astype(np.uint8)
 
 

@@ -18,9 +18,6 @@ def compute_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict[str, flo
     y_pred = (pred_mask > 0).flatten()
     y_true = (gt_mask > 0).flatten()
 
-    if not np.any(y_true) and not np.any(y_pred):
-        return {"iou": 1.0, "precision": 1.0, "recall": 1.0}
-
     return {
         "iou": float(jaccard_score(y_true, y_pred, zero_division=0.0)),
         "precision": float(precision_score(y_true, y_pred, zero_division=0.0)),
