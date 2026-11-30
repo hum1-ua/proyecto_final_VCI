@@ -1,22 +1,36 @@
-from sklearn.metrics import jaccard_score, precision_score, recall_score
+import json
 import os
-from typing import Callable
 import cv2
 import numpy as np
-from pathlib import Path
-import matplotlib.pyplot as plt
-import json
+from sklearn.metrics import jaccard_score, precision_score, recall_score
 
 from segment_functions import segment_otsu, segment_watershed
+# Cuando tu compañera añada los otros métodos en segment_functions.py, impórtalos aquí:
+# from segment_functions import segment_kmeans, segment_gmm, segment_meanshift
 
-TRAIN_DIR = "data/train"
 TEST_DIR = "data/test"
 PREPROC_SUBDIR = "preprocessed"
-GT_SUBDIR = "masks"
+GT_SUBDIR = "masks"  # Cambia a "gt" o "labels" si tu carpeta se llama distinto
+BEST_PARAMS_PATH = "best_params.json"
+RESULTS_PATH = "test_results.json"
+
+METHODS = {
+    "otsu": segment_otsu,
+    "watershed": segment_watershed,
+    # Descomenta cada línea cuando importes su función arriba:
+    # "kmeans": segment_kmeans,
+    # "gmm": segment_gmm,
+    # "meanshift": segment_meanshift,
+}
+
 
 def compute_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict[str, float]:
-    y_pred = (pred_mask > 0).flatten()
-    y_true = (gt_mask > 0).flatten()
+    """Calcula IoU, Precision y Recall entre dos máscaras binarias."""
+    y_pred = (pred_mask > 0).ravel()
+    y_true = (gt_mask > 0).ravel()
+
+    if not np.any(y_true) and not np.any(y_pred):
+        return {"iou": 1.0, "precision": 1.0, "recall": 1.0}
 
     return {
         "iou": float(jaccard_score(y_true, y_pred, zero_division=0.0)),
@@ -24,83 +38,92 @@ def compute_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict[str, flo
         "recall": float(recall_score(y_true, y_pred, zero_division=0.0)),
     }
 
-def evaluate_method(
-    split_dir: str,
-    segment_fn: Callable[[np.ndarray], np.ndarray],
-    method_name: str,
-) -> dict[str, float]:
-    """Evalúa cualquier función de segmentación sobre un split completo."""
+
+def load_test_samples(split_dir: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
     prep_dir = os.path.join(split_dir, PREPROC_SUBDIR)
     gt_dir = os.path.join(split_dir, GT_SUBDIR)
-
-    red_ious, green_ious = [], []
-    all_ious, all_prec, all_rec = [], [], []
+    samples = []
 
     for fname in sorted(os.listdir(prep_dir)):
         if not fname.endswith(".png"):
             continue
+        img = cv2.imread(os.path.join(prep_dir, fname), cv2.IMREAD_GRAYSCALE)
+        gt = cv2.imread(os.path.join(gt_dir, fname), cv2.IMREAD_GRAYSCALE)
+        if img is None or gt is None:
+            raise FileNotFoundError(f"Falta imagen o máscara GT para: {fname}")
+        samples.append((fname, img, gt))
 
-        img_path = os.path.join(prep_dir, fname)
-        gt_path = os.path.join(gt_dir, fname)
+    return samples
 
-        img_gray = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
-        gt_mask = cv2.imread(gt_path, cv2.IMREAD_GRAYSCALE)
 
-        if img_gray is None or gt_mask is None:
-            raise FileNotFoundError(f"Falta imagen o máscara para: {fname}")
+def evaluate_all(
+    samples: list[tuple[str, np.ndarray, np.ndarray]],
+    best_params: dict[str, dict],
+    save_masks: bool = True,
+) -> dict[str, dict]:
+    all_results = {}
 
-        pred_mask = segment_fn(img_gray)
+    print("=== Resultados finales en TEST ===")
+    for method_name, seg_fn in METHODS.items():
+        if method_name != "otsu" and method_name not in best_params:
+            raise KeyError(
+                f"Faltan los parámetros de '{method_name}' en '{BEST_PARAMS_PATH}'. Ejecuta tune.py primero."
+            )
 
-        # Crea la carpeta y subcarpetas si no existen
-        ruta = Path(f"results/{method_name}/{fname}")
-        ruta.parent.mkdir(parents=True, exist_ok=True)
+        params = best_params.get(method_name, {})
+        out_dir = os.path.join(TEST_DIR, f"pred_{method_name}")
+        if save_masks:
+            os.makedirs(out_dir, exist_ok=True)
 
-        # Guardar el resultado
-        plt.imsave(ruta, pred_mask, cmap="gray")
+        red_ious, green_ious = [], []
+        all_ious, all_prec, all_rec = [], [], []
 
-        metrics = compute_metrics(pred_mask, gt_mask)
+        for fname, img, gt in samples:
+            pred = seg_fn(img, **params)
+            if save_masks:
+                cv2.imwrite(os.path.join(out_dir, fname), pred)
 
-        all_ious.append(metrics["iou"])
-        all_prec.append(metrics["precision"])
-        all_rec.append(metrics["recall"])
+            m = compute_metrics(pred, gt)
+            all_ious.append(m["iou"])
+            all_prec.append(m["precision"])
+            all_rec.append(m["recall"])
 
-        img_id = int(fname.split("_")[1].split(".")[0])
-        if img_id >= 66:
-            red_ious.append(metrics["iou"])
-        else:
-            green_ious.append(metrics["iou"])
+            img_id = int(fname.split("_")[1].split(".")[0])
+            if img_id >= 66:
+                red_ious.append(m["iou"])
+            else:
+                green_ious.append(m["iou"])
 
-    summary = {
-        "iou_red": float(np.mean(red_ious)) if red_ious else 0.0,
-        "iou_green": float(np.mean(green_ious)) if green_ious else 0.0,
-        "iou_global": float(np.mean(all_ious)),
-        "precision": float(np.mean(all_prec)),
-        "recall": float(np.mean(all_rec)),
-    }
+        summary = {
+            "params": params,
+            "iou_red": float(np.mean(red_ious)) if red_ious else 0.0,
+            "iou_green": float(np.mean(green_ious)) if green_ious else 0.0,
+            "iou_global": float(np.mean(all_ious)),
+            "precision": float(np.mean(all_prec)),
+            "recall": float(np.mean(all_rec)),
+        }
+        all_results[method_name] = summary
 
-    print(
-        f"[{method_name}] "
-        f"IoU Rojas: {summary['iou_red']:.4f} | "
-        f"IoU Verdes: {summary['iou_green']:.4f} | "
-        f"IoU Global: {summary['iou_global']:.4f} | "
-        f"Prec: {summary['precision']:.4f} | "
-        f"Rec: {summary['recall']:.4f}"
-    )
+        print(
+            f"[{method_name:10s}] "
+            f"IoU Rojas: {summary['iou_red']:.4f} | "
+            f"IoU Verdes: {summary['iou_green']:.4f} | "
+            f"IoU Global: {summary['iou_global']:.4f} | "
+            f"Prec: {summary['precision']:.4f} | "
+            f"Rec: {summary['recall']:.4f}"
+        )
 
-    with open(f"results/{method_name}/metrics.json", "w", encoding="utf-8") as f:
-            json.dump(summary, f, indent=2, ensure_ascii=False)
-
-    return summary
-
+    return all_results
 
 
 if __name__ == "__main__":
-    print("=== Resultados en TEST ===")
+    with open(BEST_PARAMS_PATH, "r") as f:
+        best_params = json.load(f)
 
-    segment_functions = {"Otsu": segment_otsu, 
-                         "Watershed": segment_watershed}
+    test_samples = load_test_samples(TEST_DIR)
+    results = evaluate_all(test_samples, best_params, save_masks=True)
 
-    for method, fn in segment_functions.items():
-        evaluate_method(TEST_DIR, fn, method)
-        
-    
+    with open(RESULTS_PATH, "w") as f:
+        json.dump(results, f, indent=2)
+
+    print(f"\nMétricas finales guardadas en '{RESULTS_PATH}'")

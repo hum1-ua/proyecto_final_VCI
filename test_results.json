@@ -1,0 +1,24 @@
+{
+  "otsu": {
+    "params": {},
+    "iou_red": 0.038978918418277705,
+    "iou_green": 0.10089321713952046,
+    "iou_global": 0.08025511756577286,
+    "precision": 0.08085603006827374,
+    "recall": 0.9517790934648289
+  },
+  "watershed": {
+    "params": {
+      "dilate_iter": 3,
+      "dist_ratio": 0.3,
+      "fg_percentile": 96.0,
+      "kernel_size": 5,
+      "open_iter": 1
+    },
+    "iou_red": 0.1796080302586353,
+    "iou_green": 0.4580329296872879,
+    "iou_global": 0.36522462987773713,
+    "precision": 0.6584270214929183,
+    "recall": 0.5289071239986165
+  }
+}

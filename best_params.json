@@ -1,0 +1,9 @@
+{
+  "watershed": {
+    "dilate_iter": 3,
+    "dist_ratio": 0.3,
+    "fg_percentile": 96.0,
+    "kernel_size": 5,
+    "open_iter": 1
+  }
+}
