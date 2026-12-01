@@ -44,6 +44,56 @@ def segment_watershed(
     return np.where(markers > 1, 255, 0).astype(np.uint8)
 
 
+## KMEANS
+def kmeans_segmentation(img_gray: np.ndarray, k: int = 3) -> np.ndarray:
+    """Segmentación mediante K-means clustering."""
+    Z = img_gray.reshape((-1, 1))
+    Z = np.float32(Z)
+
+    criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 10, 1.0)
+    _, labels, centers = cv2.kmeans(Z, k, None, criteria, 10, cv2.KMEANS_RANDOM_CENTERS)
+
+    segmented_img = centers[labels.flatten()].reshape(img_gray.shape)
+    segmented_img = np.uint8(segmented_img)
+
+    # Umbral para obtener máscara binaria
+    _, mask = cv2.threshold(segmented_img, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return mask
+
+
+# GMM
+def gmm_segmentation(img_gray: np.ndarray, k: int = 2) -> np.ndarray:
+    """Segmentación mediante Gaussian Mixture Model (GMM)."""
+    from sklearn.mixture import GaussianMixture
+
+    Z = img_gray.reshape((-1, 1))
+    gmm = GaussianMixture(n_components=k, covariance_type='full', random_state=0)
+    gmm.fit(Z)
+
+    labels = gmm.predict(Z)
+    segmented_img = labels.reshape(img_gray.shape)
+
+    # Umbral para obtener máscara binaria
+    mask = np.where(segmented_img == segmented_img.max(), 255, 0).astype(np.uint8)
+    return mask
+
+# Mean Shift Clustering
+def meanshift_segmentation(img_gray: np.ndarray, bandwidth: float = 30.0) -> np.ndarray:
+    """Segmentación mediante Mean Shift clustering."""
+    from sklearn.cluster import MeanShift
+
+    Z = img_gray.reshape((-1, 1))
+    ms = MeanShift(bandwidth=bandwidth)
+    ms.fit(Z)
+
+    labels = ms.labels_
+    segmented_img = labels.reshape(img_gray.shape)
+
+    # Umbral para obtener máscara binaria
+    mask = np.where(segmented_img == segmented_img.max(), 255, 0).astype(np.uint8)
+    return mask
+
+
 # TO DO: GMM, KMEANS, MEAN SHIFT CLUSTERING
 # FUNCIONES QUE RECIBAN LA IMAGEN PREPROCESADA JUNTO CON PARAMETROS CLAVE Y DEVUELVA LA MASCARA BINARIA DE PREDICCIÓN 
 # LUEGO ESTAS FUNCIONES SE USAN EN tune.py para determinar los hiperparametros optimos (excepto otsu) 

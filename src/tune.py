@@ -5,7 +5,7 @@ import numpy as np
 from sklearn.metrics import jaccard_score
 from sklearn.model_selection import ParameterGrid
 
-from segment_functions import segment_watershed
+from segment_functions import segment_watershed, segment_otsu, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
 # Cuando tu compañera añada los otros métodos, impórtalos aquí:
 # from segment_functions import segment_kmeans, segment_gmm, segment_meanshift
 
@@ -25,29 +25,29 @@ SEARCH_SPACES = {
             "dilate_iter": [1, 2, 3],
         },
     },
-    # Descomenta cada bloque cuando importes su función arriba:
-    # "kmeans": {
-    #     "func": segment_kmeans,
-    #     "grid": {
-    #         "k": [2, 3, 4],
-    #         "top_clusters": [1, 2],
-    #     },
-    # },
-    # "gmm": {
-    #     "func": segment_gmm,
-    #     "grid": {
-    #         "k": [2, 3, 4],
-    #         "cov_type": ["full", "tied"],
-    #         "top_clusters": [1, 2],
-    #     },
-    # },
-    # "meanshift": {
-    #     "func": segment_meanshift,
-    #     "grid": {
-    #         "bandwidth": [15.0, 25.0, 35.0],
-    #         "min_intensity": [180.0, 200.0, 220.0],
-    #     },
-    # },
+
+    "kmeans": {
+        "func": kmeans_segmentation,
+        "grid": {
+            "k": [3, 5, 9],
+            "top_clusters": [1, 2],
+        },
+    },
+    "gmm": {
+        "func": gmm_segmentation,
+        "grid": {
+            "k": [3, 5, 9],
+            "cov_type": ["full", "tied"],
+            "top_clusters": [1, 2],
+        },
+    },
+    "meanshift": {
+        "func": meanshift_segmentation,
+        "grid": {
+            "bandwidth": [15.0, 25.0, 35.0],
+            "min_intensity": [180.0, 200.0, 220.0],
+        },
+    },
 }
 
 
