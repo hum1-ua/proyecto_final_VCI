@@ -12,7 +12,7 @@ TEST_DIR = "data/test"
 PREPROC_SUBDIR = "preprocessed"
 GT_SUBDIR = "masks"  # Cambia a "gt" o "labels" si tu carpeta se llama distinto
 BEST_PARAMS_PATH = "best_params.json"
-RESULTS_PATH = "test_results.json"
+RESULTS_PATH = "results"
 
 METHODS = {
     "otsu": segment_otsu,
@@ -71,7 +71,7 @@ def evaluate_all(
             )
 
         params = best_params.get(method_name, {})
-        out_dir = os.path.join(TEST_DIR, f"pred_{method_name}")
+        out_dir = os.path.join(RESULTS_PATH, f"pred_{method_name}")
         if save_masks:
             os.makedirs(out_dir, exist_ok=True)
 
@@ -123,7 +123,8 @@ if __name__ == "__main__":
     test_samples = load_test_samples(TEST_DIR)
     results = evaluate_all(test_samples, best_params, save_masks=True)
 
-    with open(RESULTS_PATH, "w") as f:
+    os.makedirs(RESULTS_PATH, exist_ok=True)
+    with open(os.path.join(RESULTS_PATH, "test_results.json"), "w") as f:
         json.dump(results, f, indent=2)
 
     print(f"\nMétricas finales guardadas en '{RESULTS_PATH}'")
