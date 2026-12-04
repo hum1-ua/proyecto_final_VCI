@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from sklearn.metrics import jaccard_score, precision_score, recall_score
 
-from segment_functions import segment_otsu, segment_watershed
+from segment_functions import segment_otsu, segment_watershed, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
 # Cuando tu compañera añada los otros métodos en segment_functions.py, impórtalos aquí:
 # from segment_functions import segment_kmeans, segment_gmm, segment_meanshift
 
@@ -17,10 +17,9 @@ RESULTS_PATH = "results"
 METHODS = {
     "otsu": segment_otsu,
     "watershed": segment_watershed,
-    # Descomenta cada línea cuando importes su función arriba:
-    # "kmeans": segment_kmeans,
-    # "gmm": segment_gmm,
-    # "meanshift": segment_meanshift,
+    "kmeans": kmeans_segmentation,
+    "gmm": gmm_segmentation,
+    "meanshift": meanshift_segmentation,
 }
 
 

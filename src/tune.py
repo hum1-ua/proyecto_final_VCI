@@ -6,15 +6,16 @@ from sklearn.metrics import jaccard_score
 from sklearn.model_selection import ParameterGrid
 
 from segment_functions import segment_watershed, segment_otsu, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
-# Cuando tu compañera añada los otros métodos, impórtalos aquí:
 # from segment_functions import segment_kmeans, segment_gmm, segment_meanshift
 
-TRAIN_DIR = "data/train"
+TRAIN_DIR = "data\\train"
 PREPROC_SUBDIR = "preprocessed"
 GT_SUBDIR = "masks"  # Cambia a "gt" o "labels" si tu carpeta se llama distinto
 BEST_PARAMS_PATH = "best_params.json"
 
 SEARCH_SPACES = {
+
+
     "watershed": {
         "func": segment_watershed,
         "grid": {
@@ -25,27 +26,27 @@ SEARCH_SPACES = {
             "dilate_iter": [1, 2, 3],
         },
     },
-
+    
     "kmeans": {
         "func": kmeans_segmentation,
         "grid": {
             "k": [3, 5, 9],
-            "top_clusters": [1, 2],
+            #"top_clusters": [1, 2],
         },
     },
     "gmm": {
         "func": gmm_segmentation,
         "grid": {
             "k": [3, 5, 9],
-            "cov_type": ["full", "tied"],
-            "top_clusters": [1, 2],
+            #"cov_type": ["full", "tied"],
+            #"top_clusters": [1, 2],
         },
     },
     "meanshift": {
         "func": meanshift_segmentation,
         "grid": {
             "bandwidth": [15.0, 25.0, 35.0],
-            "min_intensity": [180.0, 200.0, 220.0],
+            #"min_intensity": [180.0, 200.0, 220.0],
         },
     },
 }
@@ -112,3 +113,5 @@ if __name__ == "__main__":
         json.dump(best_params, f, indent=2)
 
     print(f"\nParámetros óptimos guardados en '{BEST_PARAMS_PATH}'")
+
+   
