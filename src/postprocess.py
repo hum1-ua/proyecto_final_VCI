@@ -9,10 +9,9 @@ def postprocess_mask(
     fill_holes: bool = True,
 ) -> np.ndarray:
     """
-    1. Apertura morfológica (opcional): elimina ruido fino y desconecta falsos positivos pegados.
+    1. Apertura morfológica: elimina ruido fino y desconecta falsos positivos pegados.
     2. Filtrado por área (CCL): elimina componentes conectadas menores a `min_area` (falsos positivos).
-    3. Cierre morfológico (opcional): cierra muescas abiertas en el contorno antes del relleno.
-    4. Relleno topológico (`binary_fill_holes`): rellena cualquier hueco interior cerrado sin ensanchar bordes.
+    3. Relleno topológico (`binary_fill_holes`): rellena cualquier hueco interior cerrado sin ensanchar bordes.
     """
     clean = (mask > 0).astype(np.uint8) * 255
 
@@ -30,7 +29,7 @@ def postprocess_mask(
                 filtered[labels == label_id] = 255
         clean = filtered
 
-    # Paso 4: Relleno exacto de cavidades interiores cerradas
+    # Paso 3: Relleno exacto de cavidades interiores cerradas
     if fill_holes:
         clean = binary_fill_holes(clean > 0).astype(np.uint8) * 255
 
