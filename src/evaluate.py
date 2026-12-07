@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from sklearn.metrics import jaccard_score, precision_score, recall_score
 
-from segment_functions import segment_otsu, segment_watershed, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
+from segment_functions import otsu_segmentation, watershed_segmentation, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
 
 TEST_DIR = "data/test"
 PREPROC_SUBDIR = "preprocessed"
@@ -13,8 +13,8 @@ BEST_PARAMS_PATH = "best_params.json"
 RESULTS_PATH = "results"
 
 METHODS = {
-    "otsu": segment_otsu,
-    "watershed": segment_watershed,
+    "otsu": otsu_segmentation,
+    "watershed": watershed_segmentation,
     "kmeans": kmeans_segmentation,
     "gmm": gmm_segmentation,
     "meanshift": meanshift_segmentation,

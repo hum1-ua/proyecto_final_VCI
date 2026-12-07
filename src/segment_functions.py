@@ -1,16 +1,17 @@
 import cv2
 import numpy as np
-
+from sklearn.mixture import GaussianMixture
+from sklearn.cluster import MeanShift
 
 # OTSU
-def segment_otsu(img_gray: np.ndarray) -> np.ndarray:
+def otsu_segmentation(img_gray: np.ndarray) -> np.ndarray:
     """Segmentación binaria mediante umbral automático de Otsu."""
     _, mask = cv2.threshold(img_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return mask
 
 
 # WATERSHED
-def segment_watershed(
+def watershed_segmentation(
     img_gray: np.ndarray,
     fg_percentile: float = 94.0,
     dist_ratio: float = 0.4,
@@ -65,7 +66,6 @@ def gmm_segmentation(
     n_samples: int = 10000,
 ) -> np.ndarray:
     """GMM. Máscara = unión de los `top_clusters` componentes de mayor media."""
-    from sklearn.mixture import GaussianMixture
 
     rng = np.random.default_rng(0)
     pixels = img_gray.ravel()
@@ -88,7 +88,6 @@ def meanshift_segmentation(
     n_samples: int = 10000,
 ) -> np.ndarray:
     """Mean Shift. Máscara = unión de los `top_clusters` clusters de mayor intensidad."""
-    from sklearn.cluster import MeanShift
 
     rng = np.random.default_rng(0)
     pixels = img_gray.ravel()
@@ -98,6 +97,10 @@ def meanshift_segmentation(
     ms.fit(sample.reshape(-1, 1).astype(np.float64))
 
     levels = np.arange(256, dtype=np.float64).reshape(-1, 1)
-    top = np.argsort(ms.cluster_centers_.ravel())[::-1][:top_clusters]
+    centers = ms.cluster_centers_.ravel()
+    if len(centers) <= top_clusters:
+        return np.zeros_like(img_gray)
+
+    top = np.argsort(centers)[::-1][:top_clusters]
     lut = np.where(np.isin(ms.predict(levels), top), 255, 0).astype(np.uint8)
     return lut[img_gray]

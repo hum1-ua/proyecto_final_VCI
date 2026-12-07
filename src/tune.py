@@ -5,7 +5,7 @@ import numpy as np
 from sklearn.metrics import jaccard_score
 from sklearn.model_selection import ParameterGrid
 
-from segment_functions import segment_watershed, segment_otsu, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
+from segment_functions import watershed_segmentation, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
 # from segment_functions import segment_kmeans, segment_gmm, segment_meanshift
 
 TRAIN_DIR = "data\\train"
@@ -14,10 +14,8 @@ GT_SUBDIR = "masks"  # Cambia a "gt" o "labels" si tu carpeta se llama distinto
 BEST_PARAMS_PATH = "best_params.json"
 
 SEARCH_SPACES = {
-
-
     "watershed": {
-        "func": segment_watershed,
+        "func": watershed_segmentation,
         "grid": {
             "fg_percentile": [90.0, 92.0, 94.0, 96.0],
             "dist_ratio": [0.3, 0.4, 0.5],
