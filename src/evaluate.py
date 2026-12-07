@@ -5,8 +5,6 @@ import numpy as np
 from sklearn.metrics import jaccard_score, precision_score, recall_score
 
 from segment_functions import segment_otsu, segment_watershed, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
-# Cuando tu compañera añada los otros métodos en segment_functions.py, impórtalos aquí:
-# from segment_functions import segment_kmeans, segment_gmm, segment_meanshift
 
 TEST_DIR = "data/test"
 PREPROC_SUBDIR = "preprocessed"

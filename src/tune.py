@@ -31,34 +31,31 @@ SEARCH_SPACES = {
         "func": kmeans_segmentation,
         "grid": {
             "k": [3, 5, 9],
-            #"top_clusters": [1, 2],
+            "top_clusters": [1, 2],
         },
     },
     "gmm": {
         "func": gmm_segmentation,
         "grid": {
             "k": [3, 5, 9],
-            #"cov_type": ["full", "tied"],
-            #"top_clusters": [1, 2],
+            "cov_type": ["full", "tied"],
+            "top_clusters": [1, 2],
         },
     },
     "meanshift": {
         "func": meanshift_segmentation,
         "grid": {
             "bandwidth": [15.0, 25.0, 35.0],
-            #"min_intensity": [180.0, 200.0, 220.0],
+            "top_clusters": [1, 2],
         },
     },
 }
 
 
 def compute_iou(pred_mask: np.ndarray, gt_mask: np.ndarray) -> float:
-    y_pred = (pred_mask > 0).ravel()
-    y_true = (gt_mask > 0).ravel()
-    if not np.any(y_true) and not np.any(y_pred):
-        return 1.0
-    return float(jaccard_score(y_true, y_pred, zero_division=0.0))
-
+    p, g = pred_mask > 0, gt_mask > 0
+    union = np.logical_or(p, g).sum()
+    return 1.0 if union == 0 else float(np.logical_and(p, g).sum() / union)
 
 def load_train_samples(split_dir: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
     prep_dir = os.path.join(split_dir, PREPROC_SUBDIR)

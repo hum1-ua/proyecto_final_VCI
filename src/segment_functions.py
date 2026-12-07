@@ -45,56 +45,59 @@ def segment_watershed(
 
 
 ## KMEANS
-def kmeans_segmentation(img_gray: np.ndarray, k: int = 3) -> np.ndarray:
-    """Segmentación mediante K-means clustering."""
-    Z = img_gray.reshape((-1, 1))
-    Z = np.float32(Z)
+def kmeans_segmentation(img_gray: np.ndarray, k: int = 3, top_clusters: int = 1) -> np.ndarray:
+    """K-means. Máscara = unión de los `top_clusters` clusters más brillantes."""
+    Z = np.float32(img_gray.reshape((-1, 1)))
 
-    criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 10, 1.0)
-    _, labels, centers = cv2.kmeans(Z, k, None, criteria, 10, cv2.KMEANS_RANDOM_CENTERS)
+    criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 100, 0.1)
+    _, labels, centers = cv2.kmeans(Z, k, None, criteria, 3, cv2.KMEANS_PP_CENTERS)
 
-    segmented_img = centers[labels.flatten()].reshape(img_gray.shape)
-    segmented_img = np.uint8(segmented_img)
-
-    # Umbral para obtener máscara binaria
-    _, mask = cv2.threshold(segmented_img, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    return mask
+    top = np.argsort(centers.ravel())[::-1][:top_clusters]
+    return np.where(np.isin(labels.reshape(img_gray.shape), top), 255, 0).astype(np.uint8)
 
 
 # GMM
-def gmm_segmentation(img_gray: np.ndarray, k: int = 2) -> np.ndarray:
-    """Segmentación mediante Gaussian Mixture Model (GMM)."""
+def gmm_segmentation(
+    img_gray: np.ndarray,
+    k: int = 2,
+    top_clusters: int = 1,
+    cov_type: str = "full",
+    n_samples: int = 10000,
+) -> np.ndarray:
+    """GMM. Máscara = unión de los `top_clusters` componentes de mayor media."""
     from sklearn.mixture import GaussianMixture
 
-    Z = img_gray.reshape((-1, 1))
-    gmm = GaussianMixture(n_components=k, covariance_type='full', random_state=0)
-    gmm.fit(Z)
+    rng = np.random.default_rng(0)
+    pixels = img_gray.ravel()
+    sample = rng.choice(pixels, size=min(n_samples, pixels.size), replace=False)
 
-    labels = gmm.predict(Z)
-    segmented_img = labels.reshape(img_gray.shape)
+    gmm = GaussianMixture(n_components=k, covariance_type=cov_type, random_state=0)
+    gmm.fit(sample.reshape(-1, 1).astype(np.float64))
 
-    # Umbral para obtener máscara binaria
-    mask = np.where(segmented_img == segmented_img.max(), 255, 0).astype(np.uint8)
-    return mask
+    levels = np.arange(256, dtype=np.float64).reshape(-1, 1)
+    top = np.argsort(gmm.means_.ravel())[::-1][:top_clusters]
+    lut = np.where(np.isin(gmm.predict(levels), top), 255, 0).astype(np.uint8)
+    return lut[img_gray]
+
 
 # Mean Shift Clustering
-def meanshift_segmentation(img_gray: np.ndarray, bandwidth: float = 30.0) -> np.ndarray:
-    """Segmentación mediante Mean Shift clustering."""
+def meanshift_segmentation(
+    img_gray: np.ndarray,
+    bandwidth: float = 30.0,
+    top_clusters: int = 1,
+    n_samples: int = 10000,
+) -> np.ndarray:
+    """Mean Shift. Máscara = unión de los `top_clusters` clusters de mayor intensidad."""
     from sklearn.cluster import MeanShift
 
-    Z = img_gray.reshape((-1, 1))
-    ms = MeanShift(bandwidth=bandwidth)
-    ms.fit(Z)
+    rng = np.random.default_rng(0)
+    pixels = img_gray.ravel()
+    sample = rng.choice(pixels, size=min(n_samples, pixels.size), replace=False)
 
-    labels = ms.labels_
-    segmented_img = labels.reshape(img_gray.shape)
+    ms = MeanShift(bandwidth=bandwidth, bin_seeding=True)
+    ms.fit(sample.reshape(-1, 1).astype(np.float64))
 
-    # Umbral para obtener máscara binaria
-    mask = np.where(segmented_img == segmented_img.max(), 255, 0).astype(np.uint8)
-    return mask
-
-
-# TO DO: GMM, KMEANS, MEAN SHIFT CLUSTERING
-# FUNCIONES QUE RECIBAN LA IMAGEN PREPROCESADA JUNTO CON PARAMETROS CLAVE Y DEVUELVA LA MASCARA BINARIA DE PREDICCIÓN 
-# LUEGO ESTAS FUNCIONES SE USAN EN tune.py para determinar los hiperparametros optimos (excepto otsu) 
-# y FINALMENTE en evaluate.py CON LOS PARAMETROS OPTIMOS
+    levels = np.arange(256, dtype=np.float64).reshape(-1, 1)
+    top = np.argsort(ms.cluster_centers_.ravel())[::-1][:top_clusters]
+    lut = np.where(np.isin(ms.predict(levels), top), 255, 0).astype(np.uint8)
+    return lut[img_gray]
