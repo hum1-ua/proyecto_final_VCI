@@ -6,11 +6,10 @@ from sklearn.metrics import jaccard_score
 from sklearn.model_selection import ParameterGrid
 
 from segment_functions import watershed_segmentation, kmeans_segmentation, gmm_segmentation, meanshift_segmentation
-# from segment_functions import segment_kmeans, segment_gmm, segment_meanshift
 
 TRAIN_DIR = "data\\train"
 PREPROC_SUBDIR = "preprocessed"
-GT_SUBDIR = "masks"  # Cambia a "gt" o "labels" si tu carpeta se llama distinto
+GT_SUBDIR = "masks" 
 BEST_PARAMS_PATH = "best_params.json"
 
 SEARCH_SPACES = {
@@ -20,11 +19,10 @@ SEARCH_SPACES = {
             "fg_percentile": [90.0, 92.0, 94.0, 96.0],
             "dist_ratio": [0.3, 0.4, 0.5],
             "kernel_size": [3, 5],
-            "open_iter": [1, 2, 3],
-            "dilate_iter": [1, 2, 3],
+            "open_iter": [1, 2],
+            "dilate_iter": [1, 2],
         },
     },
-    
     "kmeans": {
         "func": kmeans_segmentation,
         "grid": {
@@ -51,9 +49,11 @@ SEARCH_SPACES = {
 
 
 def compute_iou(pred_mask: np.ndarray, gt_mask: np.ndarray) -> float:
-    p, g = pred_mask > 0, gt_mask > 0
-    union = np.logical_or(p, g).sum()
-    return 1.0 if union == 0 else float(np.logical_and(p, g).sum() / union)
+    y_pred = (pred_mask > 0).ravel()
+    y_true = (gt_mask > 0).ravel()
+    if not np.any(y_true) and not np.any(y_pred):
+        return 1.0
+    return float(jaccard_score(y_true, y_pred, zero_division=0.0))
 
 def load_train_samples(split_dir: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
     prep_dir = os.path.join(split_dir, PREPROC_SUBDIR)

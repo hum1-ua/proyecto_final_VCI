@@ -2,12 +2,15 @@ import cv2 as cv
 import numpy as np
 from sklearn.mixture import GaussianMixture
 from sklearn.cluster import MeanShift
+from postprocess import postprocess_mask
+
 
 # OTSU
 def otsu_segmentation(img_gray: np.ndarray) -> np.ndarray:
     """Segmentacion binaria mediante umbral automatico de Otsu"""
     _, mask = cv.threshold(img_gray, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
-    return mask
+    clean_mask = postprocess_mask(mask)
+    return clean_mask
 
 
 # WATERSHED
@@ -42,7 +45,11 @@ def watershed_segmentation(
     img_3ch = cv.cvtColor(img_gray, cv.COLOR_GRAY2BGR)
     markers = cv.watershed(img_3ch, markers)
 
-    return np.where(markers > 1, 255, 0).astype(np.uint8)
+    mask = np.where(markers > 1, 255, 0).astype(np.uint8)
+    clean_mask = postprocess_mask(mask)
+
+    return clean_mask
+
 
 
 # KMEANS
@@ -59,7 +66,9 @@ def kmeans_segmentation(img_gray: np.ndarray, k, top_clusters) -> np.ndarray:
     top = np.argsort(centers.ravel())[::-1][:top_clusters]
 
     # Mascara binaria con img_gray
-    return np.where(np.isin(labels.reshape(img_gray.shape), top), 255, 0).astype(np.uint8)
+    mask = np.where(np.isin(labels.reshape(img_gray.shape), top), 255, 0).astype(np.uint8)
+    clean_mask = postprocess_mask(mask)
+    return clean_mask
 
 
 # GMM
@@ -81,7 +90,8 @@ def gmm_segmentation(img_gray: np.ndarray, k, top_clusters, cov_type, n_samples:
 
     top = np.argsort(gmm.means_.ravel())[::-1][:top_clusters]
     lut = np.where(np.isin(gmm.predict(levels), top), 255, 0).astype(np.uint8)
-    return lut[img_gray]
+    clean_mask = postprocess_mask(lut[img_gray])
+    return clean_mask
 
 
 # Mean Shift Clustering
@@ -107,4 +117,5 @@ def meanshift_segmentation(img_gray: np.ndarray, bandwidth, top_clusters, n_samp
 
     top = np.argsort(centers)[::-1][:top_clusters]
     lut = np.where(np.isin(ms.predict(levels), top), 255, 0).astype(np.uint8)
-    return lut[img_gray]
+    clean_mask = postprocess_mask(lut[img_gray])
+    return clean_mask
