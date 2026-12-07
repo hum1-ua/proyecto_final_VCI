@@ -63,7 +63,7 @@ def kmeans_segmentation(img_gray: np.ndarray, k, top_clusters) -> np.ndarray:
 
 
 # GMM
-def gmm_segmentation(img_gray: np.ndarray, k, top_clusters, cov_type, n_samples) -> np.ndarray:
+def gmm_segmentation(img_gray: np.ndarray, k, top_clusters, cov_type, n_samples: int = 1000) -> np.ndarray:
     """
     Ajusta GMM de k comp a una muestra de pixeles en escala de grises y genera una mascara binaria
     uniendo los top_clusters de mayor media, es decir, el objeto mas claro que el fondo ese el fruto. 
@@ -85,7 +85,7 @@ def gmm_segmentation(img_gray: np.ndarray, k, top_clusters, cov_type, n_samples)
 
 
 # Mean Shift Clustering
-def meanshift_segmentation(img_gray: np.ndarray, bandwidth, top_clusters, n_samples,) -> np.ndarray:
+def meanshift_segmentation(img_gray: np.ndarray, bandwidth, top_clusters, n_samples: int = 1000) -> np.ndarray:
     """
     Ajusta MSC a una muestra de pixeles en escala de grises y genera una mascara binaria con los
     top_clusters de mayor intensidad, es decir, el objeto mas claro que el fondo ese el fruto.
