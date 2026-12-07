@@ -61,7 +61,7 @@ def kmeans_segmentation(img_gray: np.ndarray, k, top_clusters) -> np.ndarray:
     Z = np.float32(img_gray.reshape((-1, 1)))   # Nx1 cada muestra solo tiene un car, la intensidad
 
     criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 100, 0.1)
-    _, labels, centers = cv.kmeans(Z, k, criteria, 3, cv.KMEANS_PP_CENTERS)   # data, k, criteria, attemps, flags
+    _, labels, centers = cv.kmeans(Z, k, None, criteria, 3, cv.KMEANS_PP_CENTERS)   # data, k, criteria, attemps, flags
 
     top = np.argsort(centers.ravel())[::-1][:top_clusters]
 
