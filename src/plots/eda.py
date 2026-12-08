@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 IMAGES_PATH = "data/images"
-MASKS_PATH = "data/masks"  # Adjust to your ground truth folder
+MASKS_PATH = "data/masks" 
 
 fg_lab, bg_lab = [], []
 fg_hsv, bg_hsv = [], []
