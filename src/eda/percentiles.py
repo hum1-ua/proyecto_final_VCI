@@ -13,7 +13,18 @@ def extract_train_percentiles(
     images_dir: str,
     percentile: int
 ) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
-    """Computes 99th percentile of a* and b* channels for every image in images_dir."""
+    """Extrae percentiles de los canales Lab y la clase de cada imagen.
+
+    Args:
+        images_dir: Directorio con las imágenes BGR en formato PNG.
+        percentile: Percentil que se calculará en los canales ``a*`` y ``b*``
+            tras suavizar cada imagen.
+
+    Returns:
+        Tupla con los nombres de archivo, los percentiles ``a*``, los
+        percentiles ``b*`` y un vector booleano de clase. La clase roja se
+        determina por identificadores de imagen mayores o iguales a 66.
+    """
     filenames, a_p99_list, b_p99_list, is_red_list = [], [], [], []
 
     for fname in sorted(os.listdir(images_dir)):
@@ -49,7 +60,22 @@ def build_calibration_figure(
     interactive: bool = False,
     
 ) -> plt.Figure:
-    """Builds histogram and 2D feature space plots with optional hover tooltips."""
+    """Construye gráficos de distribución y de características para calibración.
+
+    Args:
+        filenames: Nombres correspondientes a las imágenes representadas.
+        a_p99: Valores del percentil elegido para el canal ``a*``.
+        b_p99: Valores del percentil elegido para el canal ``b*``.
+        is_red: Vector booleano que indica qué imágenes pertenecen a la clase
+            roja.
+        percentile: Percentil utilizado para obtener los valores de entrada.
+        thresh: Umbral opcional que se dibuja como límite de decisión.
+        interactive: Si es ``True``, muestra los nombres de las imágenes al
+            pasar el cursor sobre los puntos.
+
+    Returns:
+        Figura de Matplotlib con el histograma y el espacio de características.
+    """
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     names_arr = np.array(filenames)
 
@@ -103,6 +129,14 @@ def build_calibration_figure(
         annot.set_visible(False)
 
         def on_hover(event) -> None:
+            """Actualiza la anotación cuando el cursor pasa sobre un punto.
+
+            Args:
+                event: Evento de movimiento del cursor generado por Matplotlib.
+
+            Returns:
+                ``None``. Actualiza la anotación y el lienzo de la figura.
+            """
             if event.inaxes != axes[1]:
                 if annot.get_visible():
                     annot.set_visible(False)
@@ -112,6 +146,8 @@ def build_calibration_figure(
             matched_labels = []
             target_pos = None
 
+            # Un punto puede coincidir con varias observaciones cercanas; se
+            # muestran todas y se ancla la anotación a la primera coincidencia.
             for sc, subset_names in ((sc_green, green_names), (sc_red, red_names)):
                 contained, ind = sc.contains(event)
                 if contained:

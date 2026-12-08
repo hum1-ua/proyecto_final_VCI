@@ -22,7 +22,17 @@ METHODS = {
 
 
 def compute_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict[str, float]:
-    """Calcula IoU, Precision y Recall entre dos máscaras binarias."""
+    """Calcula IoU, precisión y recall entre dos máscaras.
+
+    Args:
+        pred_mask: Máscara predicha; cualquier valor mayor que cero cuenta como
+            primer plano.
+        gt_mask: Máscara de referencia, interpretada con el mismo criterio.
+
+    Returns:
+        Diccionario con las métricas ``iou``, ``precision`` y ``recall``.
+        Si ambas máscaras están vacías, las tres métricas valen 1.
+    """
     y_pred = (pred_mask > 0).ravel()
     y_true = (gt_mask > 0).ravel()
 
@@ -37,6 +47,20 @@ def compute_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict[str, flo
 
 
 def load_test_samples(split_dir: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
+    """Carga las imágenes preprocesadas y máscaras de referencia de prueba.
+
+    Args:
+        split_dir: Directorio de la partición que contiene ``preprocessed`` y
+            ``masks``.
+
+    Returns:
+        Lista ordenada de tuplas ``(nombre, imagen, máscara)`` en escala de
+        grises.
+
+    Raises:
+        FileNotFoundError: Si no se puede leer la imagen o la máscara de una
+            muestra.
+    """
     prep_dir = os.path.join(split_dir, PREPROC_SUBDIR)
     gt_dir = os.path.join(split_dir, GT_SUBDIR)
     samples = []
@@ -58,6 +82,22 @@ def evaluate_all(
     best_params: dict[str, dict],
     save_masks: bool = True,
 ) -> dict[str, dict]:
+    """Evalúa todos los métodos y resume sus métricas en las muestras recibidas.
+
+    Args:
+        samples: Muestras de prueba como tuplas ``(nombre, imagen, máscara)``.
+        best_params: Parámetros optimizados por método; Otsu no requiere una
+            entrada en este diccionario.
+        save_masks: Si es ``True``, guarda las predicciones bajo ``results``.
+
+    Returns:
+        Diccionario por método con parámetros y medias de IoU global, IoU por
+        clase, precisión y recall.
+
+    Raises:
+        KeyError: Si faltan los parámetros optimizados de algún método distinto
+            de Otsu.
+    """
     all_results = {}
 
     print("=== Resultados finales en TEST ===")
@@ -85,6 +125,8 @@ def evaluate_all(
             all_prec.append(m["precision"])
             all_rec.append(m["recall"])
 
+            # El identificador de archivo determina a qué clase de color se
+            # atribuye la métrica de esta imagen.
             img_id = int(fname.split("_")[1].split(".")[0])
             if img_id >= 66:
                 red_ious.append(m["iou"])

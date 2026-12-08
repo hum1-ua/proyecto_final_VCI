@@ -9,9 +9,13 @@ PARAMS_PATH = "data/preprocess_params.json"
 
 
 def load_preprocess_params(params_path: str = PARAMS_PATH) -> float:
-    """
-    Lee el archivo JSON de parametros de preprocesamiento y devuelve el umbral calibrado 
-    b* (percentil 99)
+    """Lee el umbral calibrado del canal ``b*`` desde un archivo JSON.
+
+    Args:
+        params_path: Ruta del JSON que contiene la clave ``b_p99_thresh``.
+
+    Returns:
+        Umbral ``b*`` convertido a ``float``.
     """
     with open(params_path, "r") as f:
         params = json.load(f)
@@ -19,8 +23,19 @@ def load_preprocess_params(params_path: str = PARAMS_PATH) -> float:
 
 
 def preprocess_array(img_bgr: np.ndarray, b_p99_thresh: float) -> tuple[np.ndarray, bool]:
-    """
-    Selecciona el cana a* o b* segun el umbral de p99 calibrado y lo normaliza a [0, 255]
+    """Suaviza una imagen, elige un canal Lab y lo normaliza para segmentación.
+
+    La decisión entre los canales ``a*`` y ``b*`` se basa en el percentil 99 de
+    ``b*`` comparado con el umbral calibrado.
+
+    Args:
+        img_bgr: Imagen de color en el orden de canales BGR de OpenCV.
+        b_p99_thresh: Umbral calibrado usado para distinguir árboles rojos y
+            verdes.
+
+    Returns:
+        Tupla con la imagen monocanal normalizada a ``uint8`` y un booleano que
+        indica si se clasificó como árbol rojo.
     """
 
     img_lab = cv.cvtColor(img_bgr, cv.COLOR_BGR2LAB)
@@ -42,8 +57,17 @@ def preprocess_array(img_bgr: np.ndarray, b_p99_thresh: float) -> tuple[np.ndarr
     return out.astype(np.uint8), is_red_tree
 
 def preprocess_image(img_path: str, b_p99_thresh: float) -> np.ndarray:
-    """
-    Lee la imagen de entrada y devuelve su mapa preprocesado de un solo canal
+    """Lee y preprocesa una imagen guardada en disco.
+
+    Args:
+        img_path: Ruta del archivo de imagen.
+        b_p99_thresh: Umbral calibrado usado por :func:`preprocess_array`.
+
+    Returns:
+        Mapa preprocesado monocanal de tipo ``uint8``.
+
+    Raises:
+        FileNotFoundError: Si OpenCV no puede leer la imagen indicada.
     """
     img_bgr = cv.imread(img_path, cv.IMREAD_COLOR)
 
@@ -55,9 +79,16 @@ def preprocess_image(img_path: str, b_p99_thresh: float) -> np.ndarray:
 
 
 def process_split(split_dir: str, b_p99_thresh: float) -> None:
-    """
-    Preprocesa todas las imagenes de la particion (tran o test) y guarda dichas imagenes
-    preprocesadas
+    """Preprocesa las imágenes PNG de una partición y guarda sus resultados.
+
+    Args:
+        split_dir: Directorio de la partición, que contiene la carpeta
+            ``images``.
+        b_p99_thresh: Umbral calibrado usado para seleccionar el canal de color.
+
+    Returns:
+        ``None``. Escribe las imágenes monocanal en ``preprocessed`` e informa
+        de discrepancias entre la clasificación predicha y el identificador.
     """
     in_dir = os.path.join(split_dir, "images")
     out_dir = os.path.join(split_dir, "preprocessed")

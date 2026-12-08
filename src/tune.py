@@ -1,3 +1,5 @@
+"""Búsqueda de hiperparámetros para los métodos de segmentación del proyecto."""
+
 import json
 import os
 import cv2
@@ -49,13 +51,38 @@ SEARCH_SPACES = {
 
 
 def compute_iou(pred_mask: np.ndarray, gt_mask: np.ndarray) -> float:
+    """Calcula la intersección sobre unión entre una predicción y su máscara real.
+
+    Args:
+        pred_mask: Máscara predicha; cualquier valor mayor que cero se considera
+            parte del objeto.
+        gt_mask: Máscara de referencia, interpretada con el mismo criterio.
+
+    Returns:
+        IoU entre 0 y 1. Devuelve 1 si ambas máscaras están vacías.
+    """
     y_pred = (pred_mask > 0).ravel()
     y_true = (gt_mask > 0).ravel()
     if not np.any(y_true) and not np.any(y_pred):
         return 1.0
     return float(jaccard_score(y_true, y_pred, zero_division=0.0))
 
+
 def load_train_samples(split_dir: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
+    """Carga las imágenes preprocesadas y sus máscaras de referencia.
+
+    Args:
+        split_dir: Directorio de la partición que contiene ``preprocessed`` y
+            ``masks``.
+
+    Returns:
+        Lista ordenada de tuplas ``(nombre, imagen, máscara)`` en escala de
+        grises.
+
+    Raises:
+        FileNotFoundError: Si no se puede leer la imagen o la máscara de una
+            muestra.
+    """
     prep_dir = os.path.join(split_dir, PREPROC_SUBDIR)
     gt_dir = os.path.join(split_dir, GT_SUBDIR)
     samples = []
@@ -73,6 +100,16 @@ def load_train_samples(split_dir: str) -> list[tuple[str, np.ndarray, np.ndarray
 
 
 def tune_all(samples: list[tuple[str, np.ndarray, np.ndarray]]) -> dict[str, dict]:
+    """Busca la combinación de parámetros con mejor IoU medio para cada método.
+
+    Args:
+        samples: Muestras de entrenamiento como tuplas ``(nombre, imagen,
+            máscara)``.
+
+    Returns:
+        Diccionario que asocia cada método con sus parámetros de mejor
+        rendimiento en las muestras recibidas.
+    """
     best_results = {}
 
     for method_name, cfg in SEARCH_SPACES.items():
@@ -82,9 +119,12 @@ def tune_all(samples: list[tuple[str, np.ndarray, np.ndarray]]) -> dict[str, dic
         best_params = None
 
         for params in ParameterGrid(cfg["grid"]):
+            # Se descartan combinaciones que piden más clústeres seleccionados
+            # que clústeres disponibles.
             if "k" in params and "top_clusters" in params and params["top_clusters"] >= params["k"]:
                 continue
 
+            # Se compara cada combinación usando el IoU medio de las muestras.
             ious = [compute_iou(seg_fn(img, **params), gt) for _, img, gt in samples]
             mean_iou = float(np.mean(ious))
             print(f"  {params} -> IoU Train: {mean_iou:.4f}")

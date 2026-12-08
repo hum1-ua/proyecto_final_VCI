@@ -9,7 +9,16 @@ TEST_DIR = "data/test"
 
 
 def copy_split_files(file_list: list[str], dest_dir: str) -> None:
-    """Copies images (and masks if available) into dest_dir/images and dest_dir/masks."""
+    """Copia imágenes y, si están disponibles, sus máscaras al directorio destino.
+
+    Args:
+        file_list: Nombres de los archivos de imagen que se copiarán.
+        dest_dir: Directorio de la partición; se crean dentro las carpetas
+            ``images`` y, cuando existe el origen, ``masks``.
+
+    Returns:
+        ``None``. Los archivos se copian conservando sus metadatos.
+    """
     img_dest = os.path.join(dest_dir, "images")
     os.makedirs(img_dest, exist_ok=True)
 
@@ -25,7 +34,16 @@ def copy_split_files(file_list: list[str], dest_dir: str) -> None:
 
 
 def stratified_split(test_ratio: float = 0.3, seed: int = 42) -> None:
-    """Creates stratified train and test folders preserving green/red orchard proportions."""
+    """Divide las imágenes en entrenamiento y prueba manteniendo clases proporcionales.
+
+    Args:
+        test_ratio: Fracción de imágenes de cada clase que se asignará a prueba.
+        seed: Semilla para que la selección aleatoria sea reproducible.
+
+    Returns:
+        ``None``. Crea las carpetas de entrenamiento y prueba. Si ya existen,
+        las elimina y las vuelve a generar.
+    """
     rng = np.random.default_rng(seed)
     files = sorted(f for f in os.listdir(IMAGES_PATH) if f.endswith(".png"))
 
@@ -41,7 +59,7 @@ def stratified_split(test_ratio: float = 0.3, seed: int = 42) -> None:
     test_files = sorted(green_files[:n_green_test] + red_files[:n_red_test])
     train_files = sorted(green_files[n_green_test:] + red_files[n_red_test:])
 
-    # Clean previous splits if re-running
+    # Se reconstruyen las particiones para no mezclar archivos de ejecuciones previas.
     for folder in (TRAIN_DIR, TEST_DIR):
         if os.path.exists(folder):
             shutil.rmtree(folder)

@@ -1,3 +1,5 @@
+"""Exploración de colores medios de píxeles de manzana y fondo en las imágenes."""
+
 import os
 import cv2
 import numpy as np
@@ -14,6 +16,8 @@ for name in sorted(os.listdir(IMAGES_PATH)):
     if img is None or mask is None:
         continue
 
+    # La máscara separa los píxeles de primer plano y fondo para comparar sus
+    # medias en los espacios de color Lab y HSV.
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
 
