@@ -8,7 +8,7 @@ from segment_functions import otsu_segmentation, watershed_segmentation, kmeans_
 
 TEST_DIR = "data/test"
 PREPROC_SUBDIR = "preprocessed"
-GT_SUBDIR = "masks"  # Cambia a "gt" o "labels" si tu carpeta se llama distinto
+GT_SUBDIR = "masks"
 BEST_PARAMS_PATH = "best_params.json"
 RESULTS_PATH = "results"
 
