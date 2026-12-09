@@ -1,82 +1,140 @@
-# Segmentación de manzanas
+# Segmentación clásica de manzanas
 
-Proyecto de visión por computador para segmentar manzanas en imágenes y comparar varios métodos clásicos de procesamiento y agrupamiento. Las predicciones se evalúan frente a las máscaras de referencia, tanto en el conjunto completo de prueba como por clase de color.
+Proyecto de visión por computador para segmentar manzanas en imágenes aéreas y comparar métodos clásicos de procesamiento de imágenes. El flujo prepara y divide el conjunto de datos, preprocesa las imágenes, ajusta los parámetros sobre entrenamiento y evalúa las segmentaciones frente a máscaras de referencia.
 
-## Métodos
+## Contenido
 
-- **Otsu**: umbralización global automática.
-- **Watershed**: segmentación por regiones a partir de marcadores y transformada de distancia.
-- **K-means**: agrupamiento de intensidades; selecciona los grupos más claros.
-- **Gaussian Mixture Model (GMM)**: agrupamiento probabilístico de intensidades.
-- **Mean Shift**: agrupamiento de intensidades mediante estimación de densidad.
+- [Objetivo y métodos](#objetivo-y-métodos)
+- [Datos](#datos)
+- [Requisitos e instalación](#requisitos-e-instalación)
+- [Ejecución](#ejecución)
+- [Resultados y métricas](#resultados-y-métricas)
+- [Estructura del repositorio](#estructura-del-repositorio)
 
-Las máscaras se limpian con operaciones morfológicas, eliminación de componentes pequeños y relleno de huecos.
+## Objetivo y métodos
 
-## Datos y preprocesamiento
+El objetivo es obtener una máscara binaria por imagen, con el objeto segmentado en blanco y el fondo en negro. Los cinco métodos evaluados son:
 
-Los scripts esperan las imágenes PNG y sus máscaras con nombres coincidentes en:
+| Método | Descripción |
+| --- | --- |
+| Otsu | Calcula un umbral global automáticamente. |
+| Watershed | Usa umbralización, transformada de distancia y marcadores para separar regiones. |
+| K-means | Agrupa los píxeles por intensidad y conserva los grupos de mayor intensidad. |
+| GMM | Ajusta una mezcla de gaussianas a las intensidades y selecciona sus componentes más claros. |
+| Mean Shift | Agrupa intensidades mediante estimación de densidad y selecciona los grupos más claros. |
+
+Después de la segmentación se limpian las máscaras mediante apertura morfológica, eliminación de componentes pequeños y relleno de huecos.
+
+## Datos
+
+Los scripts usan rutas relativas a la raíz del repositorio. La entrada esperada es un conjunto de imágenes y máscaras PNG con el mismo nombre:
 
 ```text
 data/
   images/
+    img_000.png
+    ...
   masks/
+    img_000.png
+    ...
 ```
 
-La división estratificada se basa en los identificadores de los archivos: `img_000.png` a `img_065.png` pertenecen a la clase verde y los identificadores desde `img_066.png` a la roja. El preprocesamiento suaviza la imagen en el espacio de color Lab, selecciona el canal `a*` o `b*` según el color y normaliza el resultado a escala de grises. El umbral de clasificación se lee de `data/preprocess_params.json`.
+El repositorio contiene 100 imágenes y 100 máscaras en estas carpetas. La clase se obtiene del identificador del archivo: los índices inferiores a 66 se consideran verdes y los índices desde 66, rojos. La división estratificada reservada para evaluación contiene 70 imágenes de entrenamiento y 30 de prueba, manteniendo la proporción entre clases.
 
-## Instalación
+También existe `dataset_manzanas/`, pero los scripts actuales leen `data/images/` y `data/masks/`. Si se quiere usar otro conjunto de datos, hay que copiarlo a la estructura esperada o modificar las rutas de los scripts.
 
-Se recomienda Python 3.10 o posterior. Desde la raíz del repositorio, instala las dependencias:
+### Preprocesamiento
+
+El script convierte cada imagen BGR al espacio Lab, aplica un filtro bilateral y usa el percentil 99 del canal `b*` para clasificar el color. El umbral actual se encuentra en `data/preprocess_params.json` (`b_p99_thresh: 190.0`). Para imágenes clasificadas como rojas se normaliza el canal `a*`; para las verdes, el canal `b*`. El resultado es una imagen monocromática de 8 bits para los algoritmos de segmentación.
+
+## Requisitos e instalación
+
+Se recomienda Python 3.10 o posterior. Las dependencias del proyecto están enumeradas en `requirements.txt`.
+
+En Windows, desde la raíz del repositorio:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+En macOS o Linux, la activación del entorno virtual se realiza con:
 
 ```bash
-python -m pip install -r requirements.txt
+source .venv/bin/activate
 ```
 
 ## Ejecución
 
-Ejecuta los comandos desde la raíz del repositorio y en este orden:
+Los nombres actuales de los scripts llevan prefijos numéricos. Ejecuta los comandos desde la raíz del repositorio y en el orden indicado:
 
 ```bash
-python src/split_dataset.py
-python src/preprocess.py
-python src/tune.py
-python src/evaluate.py
+python src/01-split_dataset.py
+python src/02-preprocess.py
+python src/03-tune.py
+python src/04-evaluate.py
 ```
 
-1. `split_dataset.py` crea una división estratificada reproducible de entrenamiento y prueba (70/30, semilla 42) en `data/train` y `data/test`.
-2. `preprocess.py` genera las imágenes monocromas en `preprocessed/` dentro de cada división.
-3. `tune.py` busca los mejores parámetros de Watershed, K-means, GMM y Mean Shift usando el IoU medio del conjunto de entrenamiento. Guarda los parámetros en `best_params.json`.
-4. `evaluate.py` evalúa los cinco métodos sobre el conjunto de prueba y guarda las máscaras predichas y las métricas en `results/`.
+1. **División (`01-split_dataset.py`)**: separa las imágenes de `data/images/` y sus máscaras en `data/train/` y `data/test/`. Usa una proporción de prueba del 30 % y una semilla de 42.
+2. **Preprocesamiento (`02-preprocess.py`)**: procesa las imágenes de ambas particiones y guarda los resultados en sus subcarpetas `preprocessed/`. Informa de discrepancias entre la clase inferida por color y la indicada por el identificador del archivo.
+3. **Ajuste (`03-tune.py`)**: busca los parámetros que maximizan el IoU medio en entrenamiento para Watershed, K-means, GMM y Mean Shift. Guarda los parámetros seleccionados en `best_params.json`. Otsu no requiere ajuste.
+4. **Evaluación (`04-evaluate.py`)**: aplica los cinco métodos a `data/test/`, guarda las máscaras predichas bajo `results/pred_<metodo>/` y escribe el resumen en `results/test_results.json`.
 
-**Aviso:** volver a ejecutar `split_dataset.py` elimina y reconstruye `data/train` y `data/test`. Si se han guardado cambios propios en esas carpetas, respáldalos antes de ejecutar el script.
+**Importante:** al ejecutarse, `01-split_dataset.py` elimina y vuelve a crear `data/train/` y `data/test/`. Haz una copia de cualquier contenido propio en esas carpetas antes de repetir la división. Si los archivos de entrenamiento, prueba y preprocesamiento ya existen y no se quiere regenerar la división, se puede empezar por `02-preprocess.py`.
 
-## Resultados
+## Resultados y métricas
 
-`results/test_results.json` contiene, para cada método:
+`results/test_results.json` guarda para cada método:
 
-- IoU medio global y separado para manzanas rojas y verdes.
-- Precisión y recall medios.
-- Los parámetros usados durante la segmentación.
+- `iou_global`: media del IoU por imagen en el conjunto de prueba.
+- `iou_red` y `iou_green`: medias del IoU por imagen para cada clase, asignada según el identificador del archivo.
+- `precision` y `recall`: medias de estas métricas por imagen.
+- `params`: parámetros usados por el método (`{}` para Otsu).
 
-Las máscaras predichas se guardan en `results/pred_<metodo>/`. El cálculo trata los valores mayores que cero como primer plano.
+Las máscaras se comparan como binarias: todo píxel mayor que cero se considera primer plano. Si la predicción y la referencia están vacías, las tres métricas de esa imagen valen 1.
 
-## Estructura del proyecto
+### Resultados guardados actualmente
+
+La siguiente tabla resume los valores que ya están guardados en `results/test_results.json`. Al volver a ejecutar el ajuste y la evaluación, los resultados pueden cambiar.
+
+| Método | IoU rojas | IoU verdes | IoU global | Precisión | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Otsu | 0.0371 | 0.0918 | 0.0736 | 0.0739 | 0.9656 |
+| Watershed | 0.1785 | 0.4555 | 0.3632 | 0.6621 | 0.5231 |
+| K-means | 0.3038 | 0.4764 | 0.4189 | 0.7451 | 0.5399 |
+| GMM | 0.1560 | 0.4350 | 0.3420 | 0.7193 | 0.5208 |
+| Mean Shift | 0.1147 | 0.4426 | 0.3333 | 0.5711 | 0.5297 |
+
+En esta ejecución almacenada, K-means obtiene el IoU global más alto. Estos valores describen únicamente los artefactos actuales del repositorio; no son una garantía sobre otras divisiones o conjuntos de datos.
+
+## Estructura del repositorio
 
 ```text
-best_params.json             Parámetros de segmentación optimizados
-data/
-  images/                    Imágenes de entrada
-  masks/                     Máscaras de referencia
-  train/                     División de entrenamiento y datos preprocesados
-  test/                      División de prueba y datos preprocesados
-  preprocess_params.json     Umbral usado en el preprocesamiento
-src/
-  split_dataset.py           División reproducible del conjunto de datos
-  preprocess.py              Preprocesamiento de imágenes
-  segment_functions.py       Implementación de los métodos de segmentación
-  postprocess.py             Limpieza de máscaras
-  tune.py                    Búsqueda de hiperparámetros
-  evaluate.py                Evaluación y guardado de resultados
-results/                     Métricas y máscaras predichas
-tests/                       Notebooks de pruebas y exploración
+.
+├── best_params.json             Parámetros optimizados de los métodos
+├── data/
+│   ├── images/                  Imágenes originales usadas por los scripts
+│   ├── masks/                   Máscaras de referencia
+│   ├── preprocess_params.json   Umbral de clasificación por color
+│   ├── train/                   Partición de entrenamiento
+│   └── test/                    Partición de prueba
+├── dataset_manzanas/            Otra copia del conjunto de datos
+├── results/
+│   ├── pred_<metodo>/           Máscaras predichas por método
+│   └── test_results.json        Métricas de evaluación
+├── src/
+│   ├── 01-split_dataset.py      División estratificada
+│   ├── 02-preprocess.py         Preprocesamiento
+│   ├── 03-tune.py               Búsqueda de parámetros
+│   ├── 04-evaluate.py           Evaluación
+│   ├── segment_functions.py     Algoritmos de segmentación
+│   └── postprocess.py           Limpieza de máscaras
+├── tests/                       Notebooks de pruebas y exploración
+├── requirements.txt             Dependencias de Python
+├── memoria_v2.docx              Memoria del proyecto
+└── proyecto-VC1.pdf             Documento PDF del proyecto
 ```
+
+Los notebooks de `tests/` son material de experimentación; no constituyen una suite automatizada que se ejecute con los comandos anteriores.
