@@ -222,3 +222,6 @@ __marimo__/
 /resultados/
 
 test_set/*
+
+tests/*
+dataset_manzanas/*

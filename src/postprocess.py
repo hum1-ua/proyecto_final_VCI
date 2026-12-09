@@ -8,10 +8,22 @@ def postprocess_mask(
     open_kernel: int = 3,
     fill_holes: bool = True,
 ) -> np.ndarray:
-    """
-    1. Apertura morfológica: elimina ruido fino y desconecta falsos positivos pegados.
-    2. Filtrado por área (CCL): elimina componentes conectadas menores a `min_area` (falsos positivos).
-    3. Relleno topológico (`binary_fill_holes`): rellena cualquier hueco interior cerrado sin ensanchar bordes.
+    """Limpia una máscara binaria con operaciones morfológicas y topológicas.
+
+    Aplica apertura para quitar ruido fino, elimina componentes conectados
+    pequeños y, opcionalmente, rellena los huecos interiores.
+
+    Args:
+        mask: Máscara de entrada; los valores mayores que cero se consideran
+            primer plano.
+        min_area: Área mínima en píxeles para conservar una componente. Un valor
+            menor o igual que cero desactiva este filtrado.
+        open_kernel: Tamaño del elemento estructurante elíptico. Un valor menor
+            o igual que cero desactiva la apertura.
+        fill_holes: Indica si se deben rellenar los huecos interiores cerrados.
+
+    Returns:
+        Máscara binaria ``uint8`` con valores 0 y 255.
     """
     clean = (mask > 0).astype(np.uint8) * 255
 

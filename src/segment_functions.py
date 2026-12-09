@@ -7,7 +7,14 @@ from postprocess import postprocess_mask
 
 # OTSU
 def otsu_segmentation(img_gray: np.ndarray) -> np.ndarray:
-    """Segmentacion binaria mediante umbral automatico de Otsu"""
+    """Segmenta una imagen en escala de grises usando el umbral automático de Otsu.
+
+    Args:
+        img_gray: Imagen de entrada monocanal.
+
+    Returns:
+        Máscara binaria procesada, con el objeto en blanco y el fondo en negro.
+    """
     _, mask = cv.threshold(img_gray, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
     clean_mask = postprocess_mask(mask)
     return clean_mask
@@ -22,7 +29,21 @@ def watershed_segmentation(
     open_iter: int = 2,
     dilate_iter: int = 1,
 ) -> np.ndarray:
-    """Segmenta frutos mediante umbral por percentil, transformada de distancia y Watershed"""
+    """Segmenta objetos claros combinando umbral, distancia y Watershed.
+
+    Args:
+        img_gray: Imagen de entrada en escala de grises.
+        fg_percentile: Percentil de intensidad usado para obtener los candidatos
+            a primer plano.
+        dist_ratio: Fracción del máximo de la transformada de distancia que
+            define el primer plano seguro.
+        kernel_size: Ancho y alto del elemento estructurante morfológico.
+        open_iter: Número de iteraciones de apertura para limpiar el umbral.
+        dilate_iter: Número de iteraciones de dilatación para estimar el fondo.
+
+    Returns:
+        Máscara binaria limpia con las regiones segmentadas en blanco.
+    """
     thresh_val = float(np.percentile(img_gray, fg_percentile))
     _, thresh = cv.threshold(img_gray, thresh_val, 255, cv.THRESH_BINARY)
 
@@ -37,6 +58,8 @@ def watershed_segmentation(
     _, sure_fg = cv.threshold(dist, dist_ratio * dist.max(), 255, 0)
     sure_fg = sure_fg.astype(np.uint8)
 
+    # La zona desconocida permite que Watershed ajuste el límite entre fondo y
+    # primer plano a partir de las regiones seguras marcadas previamente.
     unknown = cv.subtract(sure_bg, sure_fg)
     _, markers = cv.connectedComponents(sure_fg)
     markers = markers + 1
@@ -54,9 +77,16 @@ def watershed_segmentation(
 
 # KMEANS
 def kmeans_segmentation(img_gray: np.ndarray, k, top_clusters) -> np.ndarray:
-    """
-    Segmenta la img en escala de grises agrupando los pixeles por intensidad mediante KMeans 
-    y devuelve la union de los top_clusters clusters de mayor intensidad
+    """Agrupa intensidades con K-Means y conserva los grupos más claros.
+
+    Args:
+        img_gray: Imagen de entrada en escala de grises.
+        k: Número de grupos que se ajustarán.
+        top_clusters: Cantidad de grupos de mayor intensidad que formarán el
+            primer plano.
+
+    Returns:
+        Máscara binaria limpia que une los grupos seleccionados.
     """
     Z = np.float32(img_gray.reshape((-1, 1)))   # Nx1 cada muestra solo tiene un car, la intensidad
 
@@ -73,10 +103,20 @@ def kmeans_segmentation(img_gray: np.ndarray, k, top_clusters) -> np.ndarray:
 
 # GMM
 def gmm_segmentation(img_gray: np.ndarray, k, top_clusters, cov_type, n_samples: int = 1000) -> np.ndarray:
-    """
-    Ajusta GMM de k comp a una muestra de pixeles en escala de grises y genera una mascara binaria
-    uniendo los top_clusters de mayor media, es decir, el objeto mas claro que el fondo ese el fruto. 
-    Para mejorar la eficiencia precalcula la clasificacion en una tabla de 256 niveles
+    """Ajusta una mezcla gaussiana y selecciona sus componentes más claros.
+
+    El modelo se ajusta sobre una muestra de píxeles. Después se clasifica cada
+    nivel de gris una sola vez mediante una tabla de búsqueda de 256 valores.
+
+    Args:
+        img_gray: Imagen de entrada en escala de grises.
+        k: Número de componentes gaussianas del modelo.
+        top_clusters: Cantidad de componentes con mayor media que se conservarán.
+        cov_type: Estructura de covarianza que utilizará ``GaussianMixture``.
+        n_samples: Máximo de píxeles muestreados para ajustar el modelo.
+
+    Returns:
+        Máscara binaria limpia que une las componentes seleccionadas.
     """
     
     rng = np.random.default_rng(0)
@@ -96,11 +136,21 @@ def gmm_segmentation(img_gray: np.ndarray, k, top_clusters, cov_type, n_samples:
 
 # Mean Shift Clustering
 def meanshift_segmentation(img_gray: np.ndarray, bandwidth, top_clusters, n_samples: int = 1000) -> np.ndarray:
-    """
-    Ajusta MSC a una muestra de pixeles en escala de grises y genera una mascara binaria con los
-    top_clusters de mayor intensidad, es decir, el objeto mas claro que el fondo ese el fruto.
-    Si los clustests encontrados son menos que top_clusters devuelve una mascara vacia.
-    Para mejorar la eficiencia precalcula la clasificacion en una tabla de 256 niveles
+    """Agrupa intensidades con Mean Shift y conserva los grupos más claros.
+
+    El modelo se ajusta sobre una muestra y luego se evalúan los 256 niveles de
+    gris mediante una tabla de búsqueda. Si no hay más grupos que los solicitados,
+    no se selecciona ninguno.
+
+    Args:
+        img_gray: Imagen de entrada en escala de grises.
+        bandwidth: Ancho de banda que determina la escala de los grupos.
+        top_clusters: Cantidad de grupos de mayor intensidad que se conservarán.
+        n_samples: Máximo de píxeles muestreados para ajustar el modelo.
+
+    Returns:
+        Máscara binaria limpia; es completamente negra si no hay suficientes
+        grupos para seleccionar.
     """
 
     rng = np.random.default_rng(0)
