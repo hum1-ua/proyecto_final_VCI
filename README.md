@@ -1,4 +1,4 @@
-# Segmentación clásica de manzanas
+# Segmentación de manzanas mediante métodos clásicos de Visión por Computador
 
 Proyecto de visión por computador para segmentar manzanas en imágenes aéreas y comparar métodos clásicos de procesamiento de imágenes. El flujo prepara y divide el conjunto de datos, preprocesa las imágenes, ajusta los parámetros sobre entrenamiento y evalúa las segmentaciones frente a máscaras de referencia.
 
