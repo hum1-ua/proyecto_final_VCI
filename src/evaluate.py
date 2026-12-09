@@ -8,7 +8,7 @@ from segment_functions import otsu_segmentation, watershed_segmentation, kmeans_
 
 TEST_DIR = "data/test"
 PREPROC_SUBDIR = "preprocessed"
-GT_SUBDIR = "masks"  # Cambia a "gt" o "labels" si tu carpeta se llama distinto
+GT_SUBDIR = "masks"
 BEST_PARAMS_PATH = "best_params.json"
 RESULTS_PATH = "results"
 
@@ -22,8 +22,10 @@ METHODS = {
 
 
 def compute_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict[str, float]:
-    """Calcula IoU, Precision y Recall entre dos máscaras binarias."""
-    y_pred = (pred_mask > 0).ravel()
+    """
+    Calcula IoU, Precision y Recall entre la mascara predicha y la mascara ground truth
+    """
+    y_pred = (pred_mask > 0).ravel()    # Funcion similara a flatten()
     y_true = (gt_mask > 0).ravel()
 
     if not np.any(y_true) and not np.any(y_pred):
@@ -37,6 +39,7 @@ def compute_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict[str, flo
 
 
 def load_test_samples(split_dir: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
+    
     prep_dir = os.path.join(split_dir, PREPROC_SUBDIR)
     gt_dir = os.path.join(split_dir, GT_SUBDIR)
     samples = []
