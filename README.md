@@ -113,7 +113,6 @@ En esta ejecución almacenada, K-means obtiene el IoU global más alto. Estos va
 
 ```text
 .
-├── best_params.json             Parámetros optimizados de los métodos
 ├── data/
 │   ├── images/                  Imágenes originales usadas por los scripts
 │   ├── masks/                   Máscaras de referencia
@@ -123,6 +122,7 @@ En esta ejecución almacenada, K-means obtiene el IoU global más alto. Estos va
 ├── dataset_manzanas/            Otra copia del conjunto de datos
 ├── results/
 │   ├── pred_<metodo>/           Máscaras predichas por método
+│   ├── best_params.json         Diccionario de parámetros optimizados
 │   └── test_results.json        Métricas de evaluación
 ├── src/
 │   ├── 01-split_dataset.py      División estratificada

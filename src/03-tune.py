@@ -12,7 +12,7 @@ from segment_functions import watershed_segmentation, kmeans_segmentation, gmm_s
 TRAIN_DIR = "data\\train"
 PREPROC_SUBDIR = "preprocessed"
 GT_SUBDIR = "masks" 
-BEST_PARAMS_PATH = "best_params.json"
+BEST_PARAMS_PATH = "results/best_params.json"
 
 SEARCH_SPACES = {
     "watershed": {

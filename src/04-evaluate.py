@@ -9,7 +9,7 @@ from segment_functions import otsu_segmentation, watershed_segmentation, kmeans_
 TEST_DIR = "data/test"
 PREPROC_SUBDIR = "preprocessed"
 GT_SUBDIR = "masks"
-BEST_PARAMS_PATH = "best_params.json"
+BEST_PARAMS_PATH = "results/best_params.json"
 RESULTS_PATH = "results"
 
 METHODS = {
